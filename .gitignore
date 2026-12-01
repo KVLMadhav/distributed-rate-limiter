@@ -1,0 +1,13 @@
+# Maven regenerates these files from the source.
+target/
+
+# Keep machine-specific editor settings out of the repository.
+.idea/
+.vscode/
+*.iml
+
+# Local environment overrides and logs are not source code.
+.env
+.env.*
+!.env.example
+*.log
