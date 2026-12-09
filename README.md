@@ -1,14 +1,30 @@
 # Distributed Rate Limiter
 
-A backend learning project built with Java 17, Spring Boot, PostgreSQL, and Docker. Select one of five rate-limiting algorithms in configuration without changing the API.
+**A Spring Boot rate-limiting service with five swappable algorithms, weighted request costs, and PostgreSQL row locks so several app instances share one correct quota.**
 
-## Features
+![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-blue) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-- Five selectable algorithms: token bucket, leaky bucket, fixed window, sliding window log, and sliding window counter.
-- Weighted request costs: `STANDARD` spends 1 unit and `EXPENSIVE` spends 3 units.
-- PostgreSQL transactions and row locks prevent concurrent checks from spending the same allowance.
-- Input validation and JSON responses with HTTP 200, 429, 400, or 503.
-- 18 automated tests covering strategy selection, weighted spending, refill, boundaries, and retry calculations.
+A trusted internal caller asks `POST /api/check` whether a client may perform an operation. The service answers `200` (allowed) or `429` (with a retry estimate), and the answer stays correct when many instances run against one database.
+
+## Highlights
+
+- **Five algorithms, one API:** token bucket, leaky bucket, fixed window, sliding window log and sliding window counter, chosen in configuration.
+- **Weighted costs:** `STANDARD` spends 1 unit and `EXPENSIVE` spends 3, all or nothing.
+- **Correct under concurrency:** every check locks the client's state row, reads database time, decides and saves in one transaction.
+- **Clear failures:** validation errors return `400`; database failures return `503` and grant nothing.
+- **18 unit tests** for strategy selection, weighted spending, refill, boundaries and retry calculations.
+
+### Verification status
+
+Checked on 2026-12-09 against the code on `main`:
+
+| Check | Result |
+|---|---|
+| `mvn test` | 18 tests, 0 failures |
+| Four `EXPENSIVE` checks in a row (token bucket) | 200, 200, 200, then 429 with `retryAfterSeconds: 2` |
+| 40 concurrent `STANDARD` checks for one client, split across two app instances on one database | exactly 10 allowed, 30 rejected |
+
+The two-instance run started the jar twice against PostgreSQL 17 rather than through `docker compose`. There is no CI workflow and no automated database concurrency test in the repository yet; the concurrency result above was a manual run.
 
 ## Choose an algorithm
 
